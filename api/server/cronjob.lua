@@ -6,26 +6,30 @@ local function ensureListener(resource)
     if listenerRegistered then return end
     listenerRegistered = true
 
-    AddEventHandler(('mnr:cronjob:%s'):format(resource), function(schedulerId, firedAt)
-        local callback = jobs[schedulerId]
-        if not callback then return end
+    AddEventHandler(('mnr:cronjob:%s'):format(resource), function(id, firedAt)
+        if GetInvokingResource() ~= 'mnr_api' then return end
+        if not jobs[id] then return end
 
         local d = os.date('*t', firedAt)
         Citizen.CreateThreadNow(function()
-            local ok, err = pcall(callback, d)
-            if not ok then
-                mnr.debug('error', 'Job %s error: %s', schedulerId, err)
+            local success, err = xpcall(jobs[id], debug.traceback, d)
+            if not success then
+                mnr.debug('error', 'Job %s error: %s', id, err)
             end
         end)
     end)
 
-    AddEventHandler(('mnr:cronjob:%s:missed'):format(resource), function(schedulerId, delta)
-        if not jobs[schedulerId] then return end
-        mnr.debug('debug', 'Job %s missed by %ss, skipping', schedulerId, delta)
+    AddEventHandler(('mnr:cronjob:%s:missed'):format(resource), function(id, delta)
+        if GetInvokingResource() ~= 'mnr_api' then return end
+        if not jobs[id] then return end
+
+        mnr.debug('debug', 'Job %s missed by %ss, skipping', id, delta)
     end)
 
-    AddEventHandler(('mnr:cronjob:%s:expired'):format(resource), function(schedulerId)
-        jobs[schedulerId] = nil
+    AddEventHandler(('mnr:cronjob:%s:expired'):format(resource), function(id)
+        if GetInvokingResource() ~= 'mnr_api' then return end
+
+        jobs[id] = nil
     end)
 end
 
@@ -33,13 +37,14 @@ end
 local MnrCronjob = {}
 MnrCronjob.__index = MnrCronjob
 
----@return boolean
 function MnrCronjob:stop()
-    if not jobs[self.schedulerId] then return false end
+    if not jobs[self.id] then
+        return false
+    end
 
-    local ok = exports.mnr_api:UnregisterCronjob(mnrEnv.resource, self.schedulerId)
+    local ok = exports.mnr_api:UnregisterCronjob(self.id)
     if ok then
-        jobs[self.schedulerId] = nil
+        jobs[self.id] = nil
     end
 
     return ok == true
@@ -56,17 +61,14 @@ local function cronjob(expression, callback, options)
 
     ensureListener(mnrEnv.resource)
 
-    local schedulerId, err = exports.mnr_api:RegisterCronjob(mnrEnv.resource, expression, maxDelay)
-    if not schedulerId then
+    local id, err = exports.mnr_api:RegisterCronjob(expression, maxDelay)
+    if not id then
         error(('failed to register cronjob "%s": %s'):format(expression, err or 'unknown error'), 2)
     end
 
-    local handle = setmetatable({
-        schedulerId = schedulerId,
-        expression  = expression,
-    }, MnrCronjob)
+    local handle = setmetatable({ id = id, expression = expression }, MnrCronjob)
 
-    jobs[schedulerId] = callback
+    jobs[id] = callback
 
     return handle
 end

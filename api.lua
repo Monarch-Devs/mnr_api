@@ -86,16 +86,18 @@ end
 local function waitReady(key)
     if ready then return end
 
-    local co = coroutine.running()
-    if not co then
+    local running, ismain = coroutine.running()
+    if ismain then
         error(('mnr.%s accessed outside a coroutine before mnr_api was ready'):format(key), 2)
     end
 
-    pendingCount = pendingCount + 1
-    pending[pendingCount] = co
+    pendingCount += 1
+    pending[pendingCount] = running
 
     local _, err = coroutine.yield()
-    if err then error(err, 2) end
+    if err then
+        error(err, 2)
+    end
 end
 
 ---@type MnrAPI

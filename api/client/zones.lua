@@ -1,11 +1,13 @@
 local _zones = {}
 local _inside = {}
 
+local ZONE_SCHEMA = { metadata = { expected = 'table' }, onEnter = { expected = 'function' }, onExit = { expected = 'function' }, inside = { expected = 'function' } }
+
 ---@param shape 'sphere' | 'box'
 ---@param data table
 ---@return table? runtime, table? spatial, string? err
 local function validate(shape, data)
-    local runtime, err = mnr.typecheck.schema(data, { metadata = { expected = 'table' }, onEnter = { expected = 'function' }, onExit = { expected = 'function' }, inside = { expected = 'function' } })
+    local runtime, err = mnr.typecheck.schema(data, ZONE_SCHEMA)
     if not runtime then
         return nil, nil, err
     end

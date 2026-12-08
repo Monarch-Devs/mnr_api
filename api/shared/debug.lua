@@ -54,8 +54,12 @@ local function debug(level, text, ...)
         error(('text must be a string, received %s'):format(type(text)), 2)
     end
 
-    local n = select('#', ...)
-    local message = n > 0 and formatMessage(text, ...) or text
+    local message = text
+    if select('#', ...) > 0 then
+        local success, result = pcall(formatMessage, text, ...)
+
+        message = success and result or ('%s (format error: %s)'):format(text, result)
+    end
 
     print(('%s%s %s^0'):format(logLevel.color, logLevel.badge, message))
 end

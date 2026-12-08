@@ -271,12 +271,14 @@ local function deleteEntry(entryId)
     entries[entryId] = nil
 end
 
+local ENTRY_SCHEMA = { coords = { expected = 'vector3', required = true } }
+
 ---@param data table
 ---@return number? entryId, string? error
 local function addEntry(data)
     local resource = GetInvokingResource()
 
-    local normalized, err = mnr.typecheck.schema(data, { coords = { expected = 'vector3', required = true } }, { resource = resource })
+    local normalized, err = mnr.typecheck.schema(data, ENTRY_SCHEMA, { resource = resource })
     if not normalized then
         return nil, err
     end
@@ -294,14 +296,17 @@ local function addEntry(data)
     return entryId
 end
 
+local SPHERE_SCHEMA = { coords = { expected = 'vector3', required = true }, radius = { expected = 'number', defaults = 1.0 }, debug = { expected = 'boolean' } }
+local BOX_SCHEMA = { coords = { expected = 'vector3', required = true }, size = { expected = 'vector3', defaults = vec3(1.0, 1.0, 1.0) }, rotation = { expected = 'number', defaults = 0.0 }, debug = { expected = 'boolean' } }
+
 local function addSpatial(data)
     local resource = GetInvokingResource()
 
     local normalized, err = nil, nil
     if data.shape == 'sphere' then
-        normalized, err = mnr.typecheck.schema(data, { coords = { expected = 'vector3', required = true }, radius = { expected = 'number', defaults = 1.0 }, debug = { expected = 'boolean' } }, { shape = 'sphere' })
+        normalized, err = mnr.typecheck.schema(data, SPHERE_SCHEMA, { shape = 'sphere' })
     elseif data.shape == 'box' then
-        normalized, err = mnr.typecheck.schema(data, { coords = { expected = 'vector3', required = true }, size = { expected = 'vector3', defaults = vec3(1.0, 1.0, 1.0) }, rotation = { expected = 'number', defaults = 0.0 }, debug = { expected = 'boolean' } }, { shape = 'box' })
+        normalized, err = mnr.typecheck.schema(data, BOX_SCHEMA, { shape = 'box' })
 
         if normalized then
             normalized.rotation = math.rad(normalized.rotation)

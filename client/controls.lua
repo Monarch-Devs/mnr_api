@@ -1,11 +1,10 @@
-local disabled = {}         ---@note Disabled controls storage
-local mappings = {}         ---@note Indexing table for O(1) access removal
-local resource = {}         ---@note Ownership table to ensure owners and avoid race conditions
+local disabled = {}         -- Disabled controls storage
+local mappings = {}         -- Indexing table for O(1) access removal
+local resource = {}         -- Ownership table to ensure owners and avoid race conditions
 
 local counter = 0
 local running = false
 
----@note I hate doing this but is necessary localize the access to the function
 local DisableControlAction = DisableControlAction
 
 local function startThread()

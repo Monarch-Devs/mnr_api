@@ -8,18 +8,8 @@ local LIMITS = {
     wday = { 1, 7 },
 }
 
---[[ [LOOP LOOKUP OPTIMIZATION] STRUCTURE (before I get melt)
-
-    schedule[timestamp] = {
-        { resource, schedulerId },
-        { resource, schedulerId },
-    }
-]]
 local schedule = {}
 
---[[ [REMOVAL OPTIMIZATION] STRUCTURE
-    index[schedulerId] = { timestamp, arrayPos }
-]]
 local index = {}
 local taskCount = 0
 local currentSID = 0
@@ -345,27 +335,27 @@ local function parseExpression(expression)
     return parsed, nil
 end
 
----@param schedulerId number
+---@param id number
 ---@param ts number
 ---@param slot table
-local function scheduleInsert(schedulerId, ts, slot)
+local function scheduleInsert(id, ts, slot)
     if not schedule[ts] then
         schedule[ts] = {}
     end
 
     local bucket = schedule[ts]
     bucket[#bucket + 1] = slot
-    index[schedulerId] = { ts = ts, pos = #bucket }
+    index[id] = { ts = ts, pos = #bucket }
 end
 
----@param schedulerId number
-local function scheduleRemove(schedulerId)
-    local idx = index[schedulerId]
+---@param id number
+local function scheduleRemove(id)
+    local idx = index[id]
     if not idx then return end
 
     local bucket = schedule[idx.ts]
     if not bucket then
-        index[schedulerId] = nil
+        index[id] = nil
         return
     end
 
@@ -375,11 +365,11 @@ local function scheduleRemove(schedulerId)
     if pos ~= last then
         local swapped = bucket[last]
         bucket[pos] = swapped
-        index[swapped.schedulerId].pos = pos
+        index[swapped.id].pos = pos
     end
 
     bucket[last] = nil
-    index[schedulerId] = nil
+    index[id] = nil
 
     if not bucket[1] then
         schedule[idx.ts] = nil
@@ -402,23 +392,23 @@ CreateThread(function()
                 local delta = now - ts
                 for i = 1, #snapshot do
                     local slot = snapshot[i]
-                    local schedulerId = slot.schedulerId
+                    local id = slot.id
                     local task = slot.task
 
                     if task.maxDelay == 0 or delta <= task.maxDelay then
-                        TriggerEvent(('mnr:cronjob:%s'):format(slot.resource), schedulerId, ts)
+                        TriggerEvent(('mnr:cronjob:%s'):format(slot.resource), id, ts)
                     else
-                        TriggerEvent(('mnr:cronjob:%s:missed'):format(slot.resource), schedulerId, delta)
+                        TriggerEvent(('mnr:cronjob:%s:missed'):format(slot.resource), id, delta)
                     end
 
-                    scheduleRemove(schedulerId)
+                    scheduleRemove(id)
 
                     local next = calcNextRun(task, now)
                     if next then
-                        scheduleInsert(schedulerId, next, slot)
+                        scheduleInsert(id, next, slot)
                     else
                         taskCount -= 1
-                        TriggerEvent(('mnr:cronjob:%s:expired'):format(slot.resource), schedulerId)
+                        TriggerEvent(('mnr:cronjob:%s:expired'):format(slot.resource), id)
                     end
                 end
             end
@@ -447,17 +437,16 @@ AddEventHandler('onResourceStop', function(resource)
     end
 end)
 
----@param resource string
 ---@param expression string
 ---@param maxDelay number
 ---@return number | false, string?
-local function registerCronjob(resource, expression, maxDelay)
-    if type(resource) ~= 'string' or resource == 'mnr_api' or GetResourceState(resource) ~= 'started' then
-        return false, 'invalid resource'
-    end
+local function registerCronjob(expression, maxDelay)
+    local resource = GetInvokingResource()
+
     if type(expression) ~= 'string' then
         return false, 'expression must be a string'
     end
+
     if type(maxDelay) ~= 'number' or maxDelay < 0 then
         return false, 'maxDelay must be a non-negative number'
     end
@@ -475,27 +464,25 @@ local function registerCronjob(resource, expression, maxDelay)
     end
 
     currentSID += 1
-    local schedulerId = currentSID
+    local id = currentSID
 
-    local slot = { schedulerId = schedulerId, resource = resource, task = parsed }
-    scheduleInsert(schedulerId, nextRun, slot)
+    local slot = { id = id, resource = resource, task = parsed }
+    scheduleInsert(id, nextRun, slot)
     taskCount += 1
 
-    return schedulerId, nil
+    return id, nil
 end
 
----@param resource string
----@param schedulerId number
+---@param id number
 ---@return boolean
-local function unregisterCronjob(resource, schedulerId)
-    if type(resource) ~= 'string' or resource == 'mnr_api' then
-        return false
-    end
-    if type(schedulerId) ~= 'number' then
+local function unregisterCronjob(id)
+    local resource = GetInvokingResource()
+
+    if type(id) ~= 'number' then
         return false
     end
 
-    local idx = index[schedulerId]
+    local idx = index[id]
     if not idx then
         return false
     end
@@ -510,7 +497,7 @@ local function unregisterCronjob(resource, schedulerId)
         return false
     end
 
-    scheduleRemove(schedulerId)
+    scheduleRemove(id)
     taskCount -= 1
 
     return true

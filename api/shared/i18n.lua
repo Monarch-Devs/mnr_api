@@ -35,7 +35,10 @@ end
 loadLocales('en')
 
 if language ~= 'en' then
-    loadLocales(language)
+    local success, err = pcall(loadLocales, language)
+    if not success then
+        print(('^3[i18n] "%s" unavailable, current set to "en": %s^0'):format(language, err))
+    end
 end
 
 ---@type MnrI18NAPI

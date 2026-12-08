@@ -29,9 +29,9 @@ local function import(path, ext, cache, env)
         error(('No file "%s.%s"'):format(path, ext), 2)
     end
 
-    local result
+    local res
     if ext == 'json' then
-        result = json.decode(file)
+        res = json.decode(file)
     else
         local chunk, err = load(file, ('@@%s/%s.lua'):format(mnrEnv.resource, path), 't', env or _ENV)
         if not chunk then
@@ -39,16 +39,22 @@ local function import(path, ext, cache, env)
             error(('Failed loading "%s": %s'):format(path, err), 2)
         end
 
-        result = chunk()
+        local success, result = pcall(chunk)
+        loading[key] = nil
+        if not success then
+            error(result, 0)
+        end
+
+        res = result
     end
 
     loading[key] = nil
 
-    if cache and result ~= nil and result ~= false then
-        cached[key] = result
+    if cache and res ~= nil and res ~= false then
+        cached[key] = res
     end
 
-    return result
+    return res
 end
 
 return import

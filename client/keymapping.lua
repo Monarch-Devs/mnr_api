@@ -37,3 +37,13 @@ local function registerControl(data)
 end
 
 exports('RegisterControl', registerControl)
+
+AddEventHandler('onResourceStop', function(resource)
+    for _, device in pairs(keymappings) do
+        for control, owner in pairs(device) do
+            if owner == resource then
+                device[control] = nil
+            end
+        end
+    end
+end)

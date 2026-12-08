@@ -48,7 +48,7 @@
 ---@field maxDelay number
 
 ---@class MnrCronjob
----@field schedulerId number
+---@field id number
 ---@field expression string
 ---@field stop fun(self: MnrCronjob): boolean
 
@@ -65,7 +65,7 @@
 ---@alias MnrImportAPI fun(path: string, ext: 'lua'|'json', cache?: boolean, env?: table): any
 
 ---@class MnrNumAPI
----@field clamp fun(value: number, min: number, max: number): number
+---@field clamp fun(value: number, min: number, max: number): number                                            Clamps a number between min and max
 
 ---@class MnrTimestampAPI
 ---@field unix fun(value: string): integer                                                                      Parses a DATE or DATETIME string into a Unix timestamp using the host's local time
