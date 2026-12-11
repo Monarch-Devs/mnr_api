@@ -3,6 +3,9 @@ if existing and existing.name == 'mnr_api' then
     error(('mnr_api already loaded in %s - remove duplicate "@mnr_api/api.lua" from fxmanifest.lua'):format(GetCurrentResourceName()))
 end
 
+local code = LoadResourceFile('mnr_api', 'api/require.lua')
+require = assert(load(code, '@@mnr_api/api/require.lua', 't'))()
+
 local buildResolver = LoadResourceFile('mnr_api', 'api/loader.lua')
 buildResolver = assert(load(buildResolver, '@@mnr_api/api/loader.lua', 't'))()
 

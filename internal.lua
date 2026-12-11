@@ -2,6 +2,9 @@
 
 if rawget(_ENV, 'mnr') then return end
 
+local code = LoadResourceFile('mnr_api', 'api/require.lua')
+require = assert(load(code, '@@mnr_api/api/require.lua', 't'))()
+
 local scope = IsDuplicityVersion() and 'server' or 'client'
 
 local buildResolver = LoadResourceFile('mnr_api', 'api/loader.lua')

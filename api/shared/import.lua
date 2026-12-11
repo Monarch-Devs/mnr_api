@@ -1,5 +1,5 @@
 local cached = {}
-local loading = {}
+local loading = setmetatable({}, { __mode = 'k' })
 
 ---@type MnrImportAPI
 local function import(path, ext, cache, env)
@@ -11,50 +11,50 @@ local function import(path, ext, cache, env)
         error(('Unsupported extension "%s", expected "lua" or "json"'):format(tostring(ext)), 2)
     end
 
-    local key = path..'|'..ext
-
-    if cache and cached[key] ~= nil then
-        return cached[key]
+    if ext == 'lua' and cache then
+        error(('Cached Lua import is not supported, use require \'%s\' instead'):format((path:gsub('/', '.'))), 2)
     end
 
-    if loading[key] then
-        error(('Circular dependency detected while loading "%s"'):format(path), 2)
+    if cache and cached[path] ~= nil then
+        return cached[path]
     end
-
-    loading[key] = true
 
     local file = LoadResourceFile(mnrEnv.resource, ('%s.%s'):format(path, ext))
     if not file then
-        loading[key] = nil
         error(('No file "%s.%s"'):format(path, ext), 2)
     end
 
-    local res
     if ext == 'json' then
-        res = json.decode(file)
-    else
-        local chunk, err = load(file, ('@@%s/%s.lua'):format(mnrEnv.resource, path), 't', env or _ENV)
-        if not chunk then
-            loading[key] = nil
-            error(('Failed loading "%s": %s'):format(path, err), 2)
+        local data = json.decode(file)
+        if cache and data ~= nil and data ~= false then
+            cached[path] = data
         end
 
-        local success, result = pcall(chunk)
-        loading[key] = nil
-        if not success then
-            error(result, 0)
-        end
-
-        res = result
+        return data
     end
 
-    loading[key] = nil
-
-    if cache and res ~= nil and res ~= false then
-        cached[key] = res
+    local chunk, err = load(file, ('@@%s/%s.lua'):format(mnrEnv.resource, path), 't', env or _ENV)
+    if not chunk then
+        error(('Failed loading "%s": %s'):format(path, err), 2)
     end
 
-    return res
+    local running = coroutine.running()
+    local stack = loading[running] or {}
+    loading[running] = stack
+
+    if stack[path] then
+        error(('Circular dependency detected while loading "%s"'):format(path), 2)
+    end
+
+    stack[path] = true
+    local success, result = pcall(chunk)
+    stack[path] = nil
+
+    if not success then
+        error(result or ('Failed executing "%s" without an error message'):format(path), 0)
+    end
+
+    return result
 end
 
 return import

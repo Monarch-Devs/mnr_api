@@ -12,6 +12,7 @@ use_experimental_fxv2_oal 'yes'
 
 files {
     'api/loader.lua',
+    'api/require.lua',
     'api.lua',
     'api/shared/*.lua',
     'api/client/*.lua',
