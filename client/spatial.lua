@@ -211,6 +211,15 @@ CreateThread(function()
             end
         end
 
+        for id in pairs(cachedIds) do
+            if not activeIds[id] then
+                local obj = entries[id]
+                if obj then
+                    pollEntry(id, obj, coords)
+                end
+            end
+        end
+
         cachedIds, activeIds = activeIds, cachedIds
 
         Wait(250)
