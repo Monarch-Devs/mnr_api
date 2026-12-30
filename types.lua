@@ -57,6 +57,17 @@
 ---@field fetch fun(name: string, timeout: number | false | nil, ...: any): any
 ---@field handle fun(name: string, handler: function)
 
+---@class MnrCommandParam
+---@field name string
+---@field kind 'number' | 'string' | nil
+---@field help string?
+---@field optional boolean?
+
+---@class MnrCommandOptions
+---@field help string?
+---@field params MnrCommandParam[]?
+---@field restricted string | string[] | nil
+
 ---@class TypecheckDefinition
 ---@field expected string
 ---@field required? boolean
@@ -88,7 +99,24 @@
 ---@field timestamp MnrTimestampAPI
 ---@field typecheck MnrTypecheckAPI
 
+---@class MnrBlipOptions
+---@field coords vector3
+---@field sprite number?
+---@field color number?
+---@field scale number?
+---@field alpha number?
+---@field display number?
+---@field range boolean?
+---@field label string?
+
+---@class MnrBlipsAPI
+---@field add fun(data: MnrBlipOptions): number
+---@field label fun(id: number, label: string): boolean
+---@field move fun(id: number, coords: vector3): boolean
+---@field remove fun(id: number): boolean
+
 ---@class MnrClientAPI : MnrSharedAPI
+---@field blips MnrBlipsAPI
 ---@field controls MnrControlsAPI
 ---@field keymapping MnrKeymappingAPI
 ---@field rpc MnrClientRPC
@@ -96,5 +124,6 @@
 ---@class MnrServerAPI : MnrSharedAPI
 ---@field cronjob fun(expression: string, callback: fun(d: osdate), options: CronjobAPIOptions): MnrCronjob
 ---@field rpc MnrServerRPC
+---@field command fun(name: string, options: MnrCommandOptions?, handler: fun(source: number, args: table, raw: string))
 
 ---@alias MnrAPI MnrClientAPI | MnrServerAPI
